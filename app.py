@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Mapping
 
 import pandas as pd
 
@@ -114,6 +114,56 @@ def summarize_by_terminal(df: pd.DataFrame) -> pd.DataFrame:
     return summary
 
 
+def query_values(params: Mapping[str, object], key: str) -> list[str]:
+    """Read one or many query parameter values from Streamlit or a plain mapping."""
+    if hasattr(params, "get_all"):
+        return [str(value) for value in params.get_all(key)]
+
+    value = params.get(key)
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple)):
+        return [str(item) for item in value]
+    return [str(value)]
+
+
+def query_float(params: Mapping[str, object], key: str, fallback: float) -> float:
+    values = query_values(params, key)
+    if not values:
+        return fallback
+    try:
+        return float(values[0])
+    except ValueError:
+        return fallback
+
+
+def default_filter_state(
+    df: pd.DataFrame,
+    params: Mapping[str, object],
+) -> tuple[list[str], list[str], tuple[float, float]]:
+    """Derive sidebar defaults from query params, falling back to all visible data."""
+    band_options = sorted(df["Band"].dropna().unique().tolist())
+    terminal_options = sorted(df["TerminalType"].dropna().unique().tolist())
+    rsrp_min = float(df["RSRP_dBm"].min())
+    rsrp_max = float(df["RSRP_dBm"].max())
+
+    query_bands = [band for band in query_values(params, "band") if band in band_options]
+    query_terminals = [
+        terminal
+        for terminal in query_values(params, "terminal")
+        if terminal in terminal_options
+    ]
+    selected_rsrp = (
+        max(rsrp_min, query_float(params, "rsrp_min", rsrp_min)),
+        min(rsrp_max, query_float(params, "rsrp_max", rsrp_max)),
+    )
+
+    if selected_rsrp[0] > selected_rsrp[1]:
+        selected_rsrp = (rsrp_min, rsrp_max)
+
+    return query_bands or band_options, query_terminals or terminal_options, selected_rsrp
+
+
 def build_3d_deck(df: pd.DataFrame):
     """Build a pydeck 3D column map for visible samples."""
     import pydeck as pdk
@@ -175,6 +225,10 @@ def render_dashboard() -> None:
     st.caption("基于 500 条模拟路测数据的本地交互式 Streamlit 看板")
 
     data = load_signal_data(DATA_PATH)
+    default_bands, default_terminals, default_rsrp = default_filter_state(
+        data,
+        st.query_params,
+    )
 
     with st.sidebar:
         st.header("筛选条件")
@@ -183,18 +237,18 @@ def render_dashboard() -> None:
         rsrp_min = float(data["RSRP_dBm"].min())
         rsrp_max = float(data["RSRP_dBm"].max())
 
-        selected_bands = st.multiselect("频段 Band", band_options, default=band_options)
+        selected_bands = st.multiselect("频段 Band", band_options, default=default_bands)
         selected_terminals = st.multiselect(
             "终端类型 TerminalType",
             terminal_options,
-            default=terminal_options,
+            default=default_terminals,
         )
         selected_rsrp = st.slider(
             "RSRP 范围 (dBm)",
             min_value=rsrp_min,
             max_value=rsrp_max,
-            value=(rsrp_min, rsrp_max),
-            step=1.0,
+            value=default_rsrp,
+            step=0.01,
         )
 
         st.divider()

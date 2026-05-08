@@ -6,8 +6,11 @@ import pytest
 from app import (
     REQUIRED_COLUMNS,
     add_rsrp_colors,
+    default_filter_state,
     filter_signal_data,
     load_signal_data,
+    query_float,
+    query_values,
     rsrp_color,
     summarize_by_band,
     summarize_by_terminal,
@@ -124,3 +127,31 @@ def test_summarize_by_terminal_calculates_share():
     assert set(summary["TerminalType"]) == {"Smartphone", "CPE", "IoT"}
     assert summary["SampleCount"].sum() == 3
     assert summary["Share"].sum() == pytest.approx(1.0)
+
+
+def test_query_helpers_support_single_and_multi_values():
+    params = {
+        "band": ["n78", "n28"],
+        "rsrp_min": "-100",
+        "bad_number": "not-a-number",
+    }
+
+    assert query_values(params, "band") == ["n78", "n28"]
+    assert query_float(params, "rsrp_min", -120.0) == -100.0
+    assert query_float(params, "bad_number", -120.0) == -120.0
+
+
+def test_default_filter_state_uses_valid_query_params_only():
+    bands, terminals, rsrp_range = default_filter_state(
+        sample_frame(),
+        {
+            "band": ["n78", "missing"],
+            "terminal": "Smartphone",
+            "rsrp_min": "-100",
+            "rsrp_max": "-80",
+        },
+    )
+
+    assert bands == ["n78"]
+    assert terminals == ["Smartphone"]
+    assert rsrp_range == (-100.0, -85.0)

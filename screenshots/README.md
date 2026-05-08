@@ -6,7 +6,7 @@
 - `filtered-map.png`
 - `charts-table.png`
 
-本次交付过程中已成功启动 Streamlit 应用，但自动浏览器截图步骤按用户要求停止。需要正式提交截图时，请运行：
+本次交付过程中已成功启动 Streamlit 应用，并已生成上述三张运行截图。需要重新生成截图时，请运行：
 
 ```bash
 streamlit run app.py

@@ -41,7 +41,7 @@ python -m pytest -q
 - 源代码：`app.py`
 - 数据文件：`data/signal_samples.csv`
 - 单元测试：`tests/test_app.py`
-- 截图目录：`screenshots/`。本次自动浏览器截图已按用户要求跳过，启动应用后可手动保存 `overview.png`、`filtered-map.png`、`charts-table.png`
+- 运行截图：`screenshots/overview.png`、`screenshots/filtered-map.png`、`screenshots/charts-table.png`
 - AI Agent 交互摘要：`AI_PROMPTS.md`
 - 本地 Git tag：`basic-done`、`advanced-done`
 
