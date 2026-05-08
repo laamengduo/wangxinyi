@@ -283,7 +283,7 @@ def render_dashboard() -> None:
     if filtered.empty:
         st.warning("当前筛选条件下没有数据，请放宽筛选范围。")
     else:
-        st.pydeck_chart(build_3d_deck(filtered), use_container_width=True)
+        st.pydeck_chart(build_3d_deck(filtered), width="stretch")
 
     chart_cols = st.columns(2)
     with chart_cols[0]:
@@ -292,7 +292,7 @@ def render_dashboard() -> None:
         if band_summary.empty:
             st.info("暂无频段数据")
         else:
-            st.bar_chart(band_summary, x="Band", y="SampleCount", use_container_width=True)
+            st.bar_chart(band_summary, x="Band", y="SampleCount", width="stretch")
 
     with chart_cols[1]:
         st.subheader("终端类型占比")
@@ -313,7 +313,7 @@ def render_dashboard() -> None:
                     ],
                 )
             )
-            st.altair_chart(terminal_chart, use_container_width=True)
+            st.altair_chart(terminal_chart, width="stretch")
 
     st.subheader("筛选后明细")
     detail_columns = [
@@ -328,7 +328,7 @@ def render_dashboard() -> None:
     ]
     st.dataframe(
         filtered[detail_columns].sort_values("Download_Mbps", ascending=False),
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
